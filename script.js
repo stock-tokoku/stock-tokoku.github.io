@@ -513,8 +513,9 @@ function NAVOK(id) { return !!S.user && NAV.some(function (n) { return n.id === 
 function isOwner() { return S.user && S.user.role === 'pemilik'; }
 
 function renderHeader() {
-  $('#brandName').textContent = 'Tokoku';
-  document.title = 'Tokoku';
+  var namaToko = D().toko.nama || 'Tokoku';
+  $('#brandName').textContent = namaToko;
+   document.title = namaToko + ' — Kasir & Manajemen Stok';
   $('#nav').innerHTML = NAV.filter(function (n) { return n.r.indexOf(S.user.role) >= 0; }).map(function (n) {
     return '<a href="#' + n.id + '" data-act="go" class="' + (n.id === S.view ? 'on' : '') + '">' + n.t + '</a>';
   }).join('');
