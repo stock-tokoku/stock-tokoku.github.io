@@ -1,0 +1,63 @@
+rules_version = '2';
+
+// Tempel isi file ini di Firebase Console > Firestore Database > Rules, lalu Publish.
+//
+// Struktur data:
+//   akses/{email}                 -> { tokoId }   (email ini terhubung ke toko mana)
+//   toko/{tokoId}                 -> info toko (nama, alamat, dst.)
+//   toko/{tokoId}/anggota/{email} -> { nama, role: pemilik|kasir, aktif }
+//   toko/{tokoId}/barang|gerak|nota/{id}
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function masuk() { return request.auth != null && request.auth.token.email != null; }
+    function surel() { return request.auth.token.email.lower(); }
+    function anggotaPath(t) { return /databases/$(database)/documents/toko/$(t)/anggota/$(surel()); }
+    function aktif(t) { return masuk() && exists(anggotaPath(t)) && get(anggotaPath(t)).data.aktif == true; }
+    function pemilik(t) { return aktif(t) && get(anggotaPath(t)).data.role == 'pemilik'; }
+
+    // Penanda: email ini milik toko yang mana. Hanya pemilik toko yang boleh membuat/mengubahnya.
+    match /akses/{email} {
+      allow read: if masuk() && surel() == email;
+      allow create: if masuk() && pemilik(request.resource.data.tokoId);
+      allow update: if masuk() && pemilik(resource.data.tokoId)
+                    && request.resource.data.tokoId == resource.data.tokoId;
+      allow delete: if masuk() && pemilik(resource.data.tokoId);
+    }
+
+    match /toko/{t} {
+      allow read: if aktif(t);
+      // siapa saja yang sudah login boleh membuat tokonya sendiri
+      allow create: if masuk() && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if pemilik(t);
+      allow delete: if false;
+
+      match /anggota/{email} {
+        // boleh membaca datanya sendiri (agar bisa tahu kalau dinonaktifkan)
+        allow read: if aktif(t) || (masuk() && surel() == email);
+        allow create: if pemilik(t)
+                      || (masuk() && email == surel() && request.resource.data.role == 'pemilik'
+                          && get(/databases/$(database)/documents/toko/$(t)).data.ownerUid == request.auth.uid);
+        allow update, delete: if pemilik(t);
+      }
+
+      // Barang: hanya pemilik yang boleh menambah/mengubah. Semua anggota aktif boleh melihat.
+      match /barang/{id} {
+        allow read: if aktif(t);
+        allow write: if pemilik(t);
+      }
+
+      // Catatan stok dan nota: kasir boleh menambah (saat berjualan), hanya pemilik yang boleh mengubah/menghapus.
+      match /gerak/{id} {
+        allow read: if aktif(t);
+        allow create: if aktif(t);
+        allow update, delete: if pemilik(t);
+      }
+      match /nota/{id} {
+        allow read: if aktif(t);
+        allow create: if aktif(t);
+        allow update, delete: if pemilik(t);
+      }
+    }
+  }
+}
