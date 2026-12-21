@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#1d5fd1">
+<title>Tokoku - Kasir dan Manajemen Stok</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d5fd1'/%3E%3Cpath d='M14 28l5-12h26l5 12v4H14z' fill='%23fff'/%3E%3Crect x='17' y='34' width='30' height='14' fill='%23fff'/%3E%3Crect x='28' y='38' width='8' height='10' fill='%231d5fd1'/%3E%3C/svg%3E">
+<!-- Gaya darurat: tetap tampil rapi walau style.css gagal termuat -->
+<style>html,body{margin:0;background:#eef3fb;color:#12233f;font-family:"Inter","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}[hidden]{display:none!important}*{box-sizing:border-box}</style>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Kumpulan ikon (dipakai lewat <use href="#i-nama">) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 7H6"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4v16M7 4L3 8M7 4l4 4"/><path d="M17 20V4M17 20l-4-4M17 20l4-4"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14c2.8 0 4.8 2 4.8 5"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M11 8v8M15 8v8M18 8v8"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14.5" r="1"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h0"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.7C3.9 8.5 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 7l9 6 9-6"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+</svg>
+
+<noscript><p style="padding:1em;font:600 15px sans-serif">Aktifkan JavaScript di browser untuk memakai Tokoku.</p></noscript>
+<div id="bootMsg" style="padding:1.2em;font:600 15px/1.5 sans-serif;text-align:center;color:#164aa6">Memuat Tokoku&hellip;<br><span style="font-weight:400;color:#5b6b85">Jika halaman ini tetap kosong, file script.js tidak ikut termuat. Pastikan semua file (index.html, style.css, fonts.css, firebase-config.js, script.js) ada dalam satu folder.</span></div>
+<div id="toasts" aria-live="polite"></div>
+
+<!-- Halaman masuk -->
+<div id="auth" class="auth" hidden>
+  <div class="auth-art" aria-hidden="true">
+    <i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i>
+    <div class="art-ring r1"></div><div class="art-ring r2"></div>
+    <div class="art-core"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#fff" fill-opacity=".22"/><path d="M12 27l5-12h30l5 12v4H12z" fill="#fff"/><rect x="15" y="33" width="34" height="16" fill="#fff"/><rect x="27" y="37" width="10" height="12" fill="#1d5fd1"/></svg></div>
+    <svg class="fl f1"><use href="#i-cart"/></svg><svg class="fl f2"><use href="#i-box"/></svg><svg class="fl f3"><use href="#i-chart"/></svg><svg class="fl f4"><use href="#i-receipt"/></svg><svg class="fl f5"><use href="#i-wallet"/></svg>
+  </div>
+  <div class="auth-wrap">
+    <div class="auth-logo"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#fff" fill-opacity=".2"/><path d="M12 27l5-12h30l5 12v4H12z" fill="#fff"/><rect x="15" y="33" width="34" height="16" fill="#fff"/><rect x="27" y="37" width="10" height="12" fill="#1d5fd1"/></svg><span>Tokoku</span></div>
+    <div class="auth-card" id="authCard"></div>
+  </div>
+</div>
+
+<!-- Aplikasi -->
+<div id="app" hidden>
+  <header class="top">
+    <div class="top-in">
+      <a class="brand" href="#dashboard">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#fff" fill-opacity=".2"/><path d="M12 27l5-12h30l5 12v4H12z" fill="#fff"/><rect x="15" y="33" width="34" height="16" fill="#fff"/><rect x="27" y="37" width="10" height="12" fill="#1d5fd1"/></svg>
+        <span id="brandName">Tokoku</span>
+      </a>
+      <nav class="nav" id="nav" aria-label="Menu utama"></nav>
+      <div class="who">
+        <button class="bell" id="bellBtn" data-act="bell" type="button" aria-label="Notifikasi"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><i class="bdg" id="bellN" hidden></i></button>
+        <span class="sync" id="sync" role="status" title="Tersinkron" aria-label="Tersinkron"></span>
+        <span class="chip" id="whoChip"></span>
+        <button class="btn" data-act="logout" type="button"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg><span>Keluar</span></button>
+      </div>
+    </div>
+  </header>
+  <main id="view"></main>
+  <nav class="bnav" id="bnav" aria-label="Menu bawah"></nav>
+</div>
+
+<!-- Modal -->
+<div id="overlay" hidden><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+
+<!-- Area cetak -->
+<div id="printArea"></div>
+
+<input type="file" id="fileRestore" accept=".json,application/json" hidden>
+<datalist id="dlSatuan"><option value="pcs"><option value="sachet"><option value="botol"><option value="bungkus"><option value="kg"><option value="liter"><option value="butir"><option value="kaleng"></datalist>
+<datalist id="dlGrosir"><option value="dus"><option value="renceng"><option value="karton"><option value="pak"><option value="lusin"><option value="bal"><option value="karung"><option value="tray"></datalist>
+
+<!-- Firebase (login Google + database online) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
