@@ -7,5 +7,6 @@ window.TOKOKU_FIREBASE = {
   projectId: "tokoku-44e4b",
   storageBucket: "tokoku-44e4b.firebasestorage.app",
   messagingSenderId: "924468374465",
-  appId: "1:924468374465:web:2c08010251b01188bc1d40"
+  appId: "1:924468374465:web:c9fe9bb7f8fa6444bc1d40",
+  measurementId: "G-0779NNRRHS"
 };
