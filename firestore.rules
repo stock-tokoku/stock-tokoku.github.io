@@ -14,6 +14,8 @@ service cloud.firestore {
     function masuk() { return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true; }
     function surel() { return request.auth.token.email.lower(); }
     function anggotaPath(t) { return /databases/$(database)/documents/toko/$(t)/anggota/$(surel()); }
+    function aksesPath() { return /databases/$(database)/documents/akses/$(surel()); }
+    function punyaAkses(t) { return masuk() && exists(aksesPath()) && get(aksesPath()).data.tokoId == t; }
     function aktif(t) { return masuk() && exists(anggotaPath(t)) && get(anggotaPath(t)).data.aktif == true; }
     function pemilik(t) { return aktif(t) && get(anggotaPath(t)).data.role == 'pemilik'; }
 
@@ -37,6 +39,8 @@ service cloud.firestore {
         // boleh membaca datanya sendiri (agar bisa tahu kalau dinonaktifkan)
         allow read: if aktif(t) || (masuk() && surel() == email);
         allow create: if (pemilik(t) && request.resource.data.role in ['pemilik', 'kasir'])
+                      || (masuk() && email == surel() && request.resource.data.role == 'kasir'
+                          && request.resource.data.aktif == true && punyaAkses(t))
                       || (masuk() && email == surel() && request.resource.data.role == 'pemilik'
                           && get(/databases/$(database)/documents/toko/$(t)).data.ownerUid == request.auth.uid);
         allow update, delete: if pemilik(t);
