@@ -534,13 +534,24 @@ function onUser(u) {
   var seq = ++authSeq;
   stopSync(); S.user = null; S.tokoId = null; S.members = [];
   if (!u) { showLogin(); return; }
-  if (!u.emailVerified) { loginNote = 'Email ini belum terverifikasi. Masuk dengan Google memakai email yang sama.'; S.fb.auth.signOut().catch(function () { showLogin(); }); return; }
+  // Google accounts are verified by Google. Do not reject them based on a stale
+  // emailVerified value from a previously cached Firebase user object.
+  var googleLogin = (u.providerData || []).some(function (p) { return p.providerId === 'google.com'; });
+  if (!u.emailVerified && !googleLogin) {
+    loginNote = 'Email ini belum terverifikasi. Buka link verifikasi di email terlebih dahulu, atau masuk dengan Google memakai email yang sama.';
+    S.fb.auth.signOut().catch(function () { showLogin(); });
+    return;
+  }
   showLoading('Memeriksa akses…');
   var email = String(u.email || '').toLowerCase();
-  S.fb.db.collection('akses').doc(email).get().then(function (sn) {
+  // Refresh the ID token so Firestore receives the latest email_verified claim.
+  u.getIdToken(true).then(function () {
     if (seq !== authSeq) return;
-    if (!sn.exists) { showNoAccess(u); return; }
-    openToko(u, sn.data().tokoId, seq);
+    return S.fb.db.collection('akses').doc(email).get().then(function (sn) {
+      if (seq !== authSeq) return;
+      if (!sn.exists) { showNoAccess(u); return; }
+      openToko(u, sn.data().tokoId, seq);
+    });
   }).catch(function (e) { if (seq === authSeq) showError(errMsg(e)); });
 }
 function openToko(u, tokoId, seq) {
