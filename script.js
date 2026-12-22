@@ -585,7 +585,7 @@ function openToko(u, tokoId, seq) {
     // Firestore Rules tetap memverifikasi UID terhadap ownerUid toko.
     if (!sn.exists) {
       return memberRef.set({
-        email: email, nama: u.displayName || email, role: 'pemilik',
+        email: email, nama: u.displayName || email, role: 'kasir',
         aktif: true, uid: u.uid, dibuat: Date.now()
       }).then(function () { return memberRef.get(); }).catch(function (e) {
         if (seq === authSeq && e && e.code === 'permission-denied') { showNoAccess(u); return null; }
