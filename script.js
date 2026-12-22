@@ -534,25 +534,37 @@ function onUser(u) {
   var seq = ++authSeq;
   stopSync(); S.user = null; S.tokoId = null; S.members = [];
   if (!u) { showLogin(); return; }
-  // Google accounts are verified by Google. Do not reject them based on a stale
-  // emailVerified value from a previously cached Firebase user object.
-  var googleLogin = (u.providerData || []).some(function (p) { return p.providerId === 'google.com'; });
-  if (!u.emailVerified && !googleLogin) {
-    loginNote = 'Email ini belum terverifikasi. Buka link verifikasi di email terlebih dahulu, atau masuk dengan Google memakai email yang sama.';
-    S.fb.auth.signOut().catch(function () { showLogin(); });
-    return;
-  }
-  showLoading('Memeriksa akses…');
-  var email = String(u.email || '').toLowerCase();
-  // Refresh the ID token so Firestore receives the latest email_verified claim.
-  u.getIdToken(true).then(function () {
+
+  // Refresh the Firebase user before checking verification/provider data.
+  // This avoids rejecting a Google-linked account because the browser held
+  // an old cached emailVerified/providerData value.
+  showLoading('Memeriksa akun…');
+  u.reload().then(function () {
     if (seq !== authSeq) return;
-    return S.fb.db.collection('akses').doc(email).get().then(function (sn) {
+    var fresh = S.fb.auth.currentUser || u;
+    var providers = fresh.providerData || [];
+    var googleLinked = providers.some(function (p) { return p.providerId === 'google.com'; });
+
+    // Google has already verified the mailbox. Only password-only accounts
+    // need the email verification link.
+    if (!fresh.emailVerified && !googleLinked) {
+      loginNote = 'Email ini belum terverifikasi. Buka link verifikasi di email terlebih dahulu, atau masuk dengan Google memakai email yang sama.';
+      return S.fb.auth.signOut();
+    }
+
+    showLoading('Memeriksa akses…');
+    var email = String(fresh.email || '').toLowerCase();
+    return fresh.getIdToken(true).then(function () {
       if (seq !== authSeq) return;
-      if (!sn.exists) { showNoAccess(u); return; }
-      openToko(u, sn.data().tokoId, seq);
+      return S.fb.db.collection('akses').doc(email).get().then(function (sn) {
+        if (seq !== authSeq) return;
+        if (!sn.exists) { showNoAccess(fresh); return; }
+        openToko(fresh, sn.data().tokoId, seq);
+      });
     });
-  }).catch(function (e) { if (seq === authSeq) showError(errMsg(e)); });
+  }).catch(function (e) {
+    if (seq === authSeq) showError(errMsg(e));
+  });
 }
 function openToko(u, tokoId, seq) {
   var email = String(u.email || '').toLowerCase();
