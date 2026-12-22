@@ -193,7 +193,11 @@ function commitOps(ops) {
       var b = S.fb.db.batch();
       chunk.forEach(function (o) { if (o.t === 'set') b.set(o.r, o.d); else if (o.t === 'del') b.delete(o.r); else b.update(o.r, o.d); });
       SYNC.pending++; setSync();
-      b.commit().then(function () { SYNC.pending--; setSync(); }, function (e) { SYNC.pending--; setSync(); toast(errMsg(e), 'err'); });
+      b.commit().then(function () { SYNC.pending--; setSync(); }, function (e) {
+        SYNC.pending--; setSync();
+        var nm = {}; chunk.forEach(function (o) { try { var pt = String(o.r.path || '').split('/'); nm[pt.length > 2 ? pt[2] : 'toko'] = 1; } catch (x) { } });
+        var ls = Object.keys(nm); toast(errMsg(e) + (ls.length ? ' [menyimpan: ' + ls.join(', ') + ']' : ''), 'err');
+      });
     })(ops.slice(i, i + 400));
   }
 }
