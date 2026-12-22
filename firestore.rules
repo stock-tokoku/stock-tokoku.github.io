@@ -1,0 +1,95 @@
+rules_version = '2';
+
+// Tempel isi file ini di Firebase Console > Firestore Database > Rules, lalu Publish.
+//
+// Struktur data:
+//   akses/{email}                 -> { tokoId }   (email ini terhubung ke toko mana)
+//   toko/{tokoId}                 -> info toko (nama, alamat, dst.)
+//   toko/{tokoId}/anggota/{email} -> { nama, role: pemilik|kasir, aktif }
+//   toko/{tokoId}/barang|gerak|nota/{id}
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // email harus sudah terverifikasi (akun Google otomatis terverifikasi) agar tidak ada yang menyamar sebagai email orang lain
+    function masuk() { return request.auth != null && request.auth.token.email != null && (request.auth.token.email_verified == true || request.auth.token.firebase.sign_in_provider == 'google.com'); }
+    function surel() { return request.auth.token.email.lower(); }
+    function anggotaPath(t) { return /databases/$(database)/documents/toko/$(t)/anggota/$(surel()); }
+    function aktif(t) { return masuk() && exists(anggotaPath(t)) && get(anggotaPath(t)).data.aktif == true; }
+    function pemilik(t) { return aktif(t) && get(anggotaPath(t)).data.role == 'pemilik'; }
+
+    // Penanda: email ini milik toko yang mana. Hanya pemilik toko yang boleh membuat/mengubahnya.
+    match /akses/{email} {
+      allow read: if masuk() && surel() == email;
+      allow create: if masuk() && pemilik(request.resource.data.tokoId);
+      allow update: if masuk() && pemilik(resource.data.tokoId)
+                    && request.resource.data.tokoId == resource.data.tokoId;
+      allow delete: if masuk() && pemilik(resource.data.tokoId);
+    }
+
+    match /toko/{t} {
+      allow read: if aktif(t);
+      // siapa saja yang sudah login boleh membuat tokonya sendiri
+      allow create: if masuk() && request.resource.data.ownerUid == request.auth.uid && request.resource.data.keys().size() < 20;
+      allow update: if pemilik(t);
+      allow delete: if false;
+
+      match /anggota/{email} {
+        // boleh membaca datanya sendiri (agar bisa tahu kalau dinonaktifkan)
+        allow read: if aktif(t) || (masuk() && surel() == email);
+        allow create: if (pemilik(t) && request.resource.data.role in ['pemilik', 'kasir'])
+                      || (masuk() && email == surel() && request.resource.data.role == 'pemilik'
+                          && get(/databases/$(database)/documents/toko/$(t)).data.ownerUid == request.auth.uid);
+        allow update, delete: if pemilik(t);
+      }
+
+      // Barang: hanya pemilik yang boleh menambah/mengubah. Semua anggota aktif boleh melihat.
+      match /barang/{id} {
+        allow read: if aktif(t);
+        allow create, update: if pemilik(t) && request.resource.data.keys().size() < 30
+                              && request.resource.data.nama is string && request.resource.data.nama.size() > 0 && request.resource.data.nama.size() <= 120;
+        allow delete: if pemilik(t);
+      }
+
+      // Catatan stok: kasir hanya boleh mencatat barang KELUAR (penjualan). Pemilik bebas.
+      match /gerak/{id} {
+        allow read: if aktif(t);
+        allow create: if aktif(t) && request.resource.data.keys().size() < 20
+                      && request.resource.data.qty is number && request.resource.data.qty > 0
+                      && request.resource.data.jenis in ['masuk', 'keluar']
+                      && (pemilik(t) || request.resource.data.jenis == 'keluar');
+        allow update, delete: if pemilik(t);
+      }
+      // Nota: kasir hanya boleh membuat nota atas namanya sendiri.
+      match /nota/{id} {
+        allow read: if aktif(t);
+        allow create: if aktif(t) && request.resource.data.keys().size() < 30
+                      && (pemilik(t) || request.resource.data.kasirId == request.auth.uid);
+        allow update, delete: if pemilik(t);
+      }
+
+      // Kasbon (utang pelanggan): semua anggota aktif boleh mencatat. Hanya pemilik yang mengubah/menghapus.
+      match /utang/{id} {
+        allow read: if aktif(t);
+        allow create: if aktif(t) && request.resource.data.keys().size() < 20
+                      && request.resource.data.jenis in ['utang', 'bayar']
+                      && request.resource.data.jml is number && request.resource.data.jml > 0;
+        allow update, delete: if pemilik(t);
+      }
+      // Tutup kasir: kasir hanya boleh mencatat atas namanya sendiri.
+      match /kas/{id} {
+        allow read: if aktif(t);
+        allow create: if aktif(t) && request.resource.data.keys().size() < 20
+                      && (pemilik(t) || request.resource.data.kasirId == request.auth.uid);
+        allow update, delete: if pemilik(t);
+      }
+
+      // Pengeluaran toko: hanya pemilik yang boleh melihat dan mengubah.
+      match /biaya/{id} {
+        allow read: if pemilik(t);
+        allow create, update: if pemilik(t) && request.resource.data.keys().size() < 20
+                              && request.resource.data.jml is number && request.resource.data.jml > 0;
+        allow delete: if pemilik(t);
+      }
+    }
+  }
+}
