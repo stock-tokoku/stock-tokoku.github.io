@@ -226,7 +226,17 @@ function startSync(tokoId, done) {
   var ref = tokoRef(), got = {}, fin = false;
   var own = S.user && S.user.role === 'pemilik', cols = SYNC.cols.filter(function (c) { return c !== 'biaya' || own; });
   function ok(k) { got[k] = 1; if (!fin && Object.keys(got).length >= 2 + cols.length) { fin = true; done(); } }
-  function fail(e) { if (fin) { toast(errMsg(e), 'err'); return; } fin = true; stopSync(); showError(errMsg(e)); }
+  function fail(e, col) {
+    // Pengeluaran adalah fitur tambahan. Rules yang belum memuat biaya
+    // tidak boleh memblokir seluruh dashboard dan fitur kasir.
+    if (col === 'biaya' && e && e.code === 'permission-denied') {
+      S.db.biaya = []; SYNC.shadow.biaya = {}; ok('biaya');
+      toast('Dashboard terbuka, tetapi data pengeluaran belum bisa dibaca. Publish Firestore Rules terbaru untuk mengaktifkannya.', 'warn');
+      return;
+    }
+    if (fin) { toast(errMsg(e), 'err'); return; }
+    fin = true; stopSync(); showError(errMsg(e));
+  }
   SYNC.unsub.push(ref.onSnapshot(function (sn) {
     if (!sn.exists) { fail(new Error('Data toko tidak ditemukan.')); return; }
     var x = sn.data() || {}, d = S.db;
@@ -248,7 +258,7 @@ function startSync(tokoId, done) {
       else arr.sort(function (a, b) { return (a.t || 0) - (b.t || 0); });
       SYNC.shadow[c] = nsh; d[c] = arr;
       S.ver++; S.cache = {}; ok(c); uiChanged();
-    }, fail));
+    }, function (e) { fail(e, c); }));
   });
   SYNC.unsub.push(ref.collection('anggota').onSnapshot(function (snap) {
     var arr = [];
@@ -568,11 +578,27 @@ function onUser(u) {
 }
 function openToko(u, tokoId, seq) {
   var email = String(u.email || '').toLowerCase();
-  S.fb.db.collection('toko').doc(tokoId).collection('anggota').doc(email).get().then(function (sn) {
-    if (seq !== authSeq) return;
+  var memberRef = S.fb.db.collection('toko').doc(tokoId).collection('anggota').doc(email);
+  memberRef.get().then(function (sn) {
+    if (seq !== authSeq) return null;
+    // Pemulihan aman untuk dokumen anggota pemilik yang belum terbentuk.
+    // Firestore Rules tetap memverifikasi UID terhadap ownerUid toko.
+    if (!sn.exists) {
+      return memberRef.set({
+        email: email, nama: u.displayName || email, role: 'pemilik',
+        aktif: true, uid: u.uid, dibuat: Date.now()
+      }).then(function () { return memberRef.get(); }).catch(function (e) {
+        if (seq === authSeq && e && e.code === 'permission-denied') { showNoAccess(u); return null; }
+        throw e;
+      });
+    }
+    return sn;
+  }).then(function (sn) {
+    if (seq !== authSeq || !sn) return;
     if (!sn.exists) { showNoAccess(u); return; }
-    var m = sn.data();
+    var m = sn.data() || {};
     if (m.aktif === false) { showDisabled(email); return; }
+    if (m.aktif !== true) { showNoAccess(u); return; }
     S.user = { id: u.uid, email: email, nama: m.nama || u.displayName || email, role: m.role === 'pemilik' ? 'pemilik' : 'kasir', foto: u.photoURL || '' };
     startSync(tokoId, function () {
       if (seq !== authSeq) return;
