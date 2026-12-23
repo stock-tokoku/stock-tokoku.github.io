@@ -866,7 +866,7 @@ var barangUI = { q: '', f: 'semua', arsip: false };
 VIEWS.barang = {
   html: function () {
     var owner = isOwner();
-    return '<div class="ph"><h1>Data Barang</h1><div class="acts">' + (owner ? '<a class="btn" href="#stok">' + ico('swap') + 'Stok masuk/keluar</a><a class="btn" href="#belanja">' + ico('list') + 'Belanja</a><button class="btn" data-act="harga-massal" type="button">' + ico('trend') + 'Ubah harga</button><button class="btn" data-act="impor-barang" type="button">' + ico('layers') + 'Impor</button><button class="btn pri" data-act="barang-tambah" type="button">+ Tambah Barang</button>' : '') + '</div></div>' +
+    return '<div class="ph"><h1>Data Barang</h1>' + (owner ? '<button class="btn pri" data-act="barang-tambah" type="button">+ Tambah</button>' : '') + '</div>' + (owner ? '<div class="fchips"><a class="chip" href="#stok">' + ico('swap') + 'Stok masuk/keluar</a><a class="chip" href="#belanja">' + ico('list') + 'Belanja</a><button class="chip" data-act="harga-massal" type="button">' + ico('trend') + 'Ubah harga</button><button class="chip" data-act="impor-barang" type="button">' + ico('layers') + 'Impor</button></div>' : '') +
       '<div class="card"><div class="tools"><input id="bSearch" class="inp" placeholder="Cari nama barang…" value="' + esc(barangUI.q) + '" autocomplete="off">' +
       '<select id="bFilter" class="inp"><option value="semua">Semua stok</option><option value="menipis">Menipis / habis</option><option value="habis">Habis saja</option></select>' +
       (owner ? '<label class="chk" style="margin:0"><input type="checkbox" id="bArsip"' + (barangUI.arsip ? ' checked' : '') + '> Tampilkan arsip</label>' : '') + '</div>' +
