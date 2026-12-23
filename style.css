@@ -760,3 +760,11 @@ html[data-tema=gelap] .hub-i{background:var(--card);color:var(--txt)}
 html[data-tema=gelap] .hub-i>.ic{background:#1b2c4d;color:#8fb9ff}
 html[data-tema=gelap] .nota{background:#fff;color:#000}
 }
+
+.ph{flex-wrap:nowrap}
+.fchips{display:flex;gap:.5em;overflow-x:auto;margin:0 -1px .9em;padding:.2em 1px .3em;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.fchips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:.4em;padding:.5em .95em;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit;font-size:.88rem;font-weight:600;text-decoration:none;cursor:pointer;white-space:nowrap}
+.chip .ic{width:1.05em;height:1.05em}
+.chip:hover{border-color:var(--pri)}
+html[data-tema=gelap] .chip{background:var(--card);color:var(--txt);border-color:var(--line)}
