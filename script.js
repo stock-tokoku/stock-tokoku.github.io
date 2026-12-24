@@ -592,13 +592,28 @@ function kirimVerif(u) {
     showVerifikasi(u, 'Link verifikasi dikirim ke ' + u.email + '. Klik link itu, lalu halaman ini lanjut sendiri.', true);
   }).catch(function (e) { showVerifikasi(u, errMsg(e), false); });
 }
-function cekAkses(u, seq) {
+function diagAkun(u) {
+  return Promise.resolve(u.getIdTokenResult ? u.getIdTokenResult() : null).catch(function () { return null; }).then(function (tr) {
+    var c = (tr && tr.claims) || {};
+    return ' (masuk lewat: ' + ((tr && tr.signInProvider) || '?') + ', email terverifikasi: ' + (c.email_verified ? 'ya' : 'tidak') + ', akun: ' + (u.uid || '').slice(0, 6) + ')';
+  });
+}
+function cekAkses(u, seq, ulang) {
   var email = String(u.email || '').toLowerCase();
   S.fb.db.collection('akses').doc(email).get().then(function (sn) {
     if (seq !== authSeq) return;
     if (!sn.exists) { showNoAccess(u); return; }
     openToko(u, sn.data().tokoId, seq);
-  }).catch(function (e) { if (seq === authSeq) showError(errMsg(e) + ' [bagian: akses/' + email + ']'); });
+  }).catch(function (e) {
+    if (seq !== authSeq) return;
+    if (!ulang && e && e.code === 'permission-denied' && u.getIdToken) {
+      /* token mungkin belum siap saat pertama kali: segarkan lalu coba sekali lagi */
+      Promise.resolve(u.getIdToken(true)).catch(function () { }).then(function () { return new Promise(function (r) { setTimeout(r, 700); }); })
+        .then(function () { if (seq === authSeq) cekAkses(u, seq, true); });
+      return;
+    }
+    diagAkun(u).then(function (d) { if (seq === authSeq) showError(errMsg(e) + ' [bagian: akses/' + email + ']' + d); });
+  });
 }
 function openToko(u, tokoId, seq) {
   var email = String(u.email || '').toLowerCase();
