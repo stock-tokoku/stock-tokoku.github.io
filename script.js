@@ -512,11 +512,14 @@ function simpanPasswordBaru(btn) {
     .catch(function (e) { btnFree(btn); $('#authMsg').textContent = errMsg(e); flash(btn, false); });
 }
 function showVerifikasi(u, msg, ok) {
-  authCard('<h2>Verifikasi email</h2><p class="mut">Klik link yang kami kirim ke <span class="mail">' + esc(u.email) + '</span> (cek juga spam). Halaman ini lanjut sendiri setelah email terverifikasi.</p>' +
+  authCard('<h2>Verifikasi email</h2><p class="mut">Email <span class="mail">' + esc(u.email) + '</span> belum terverifikasi.</p>' +
+    '<button class="btn pri lg" type="button" data-act="login-google" id="authBtn">' + GOOGLE_G + '<span>Verifikasi lewat Google (tanpa link)</span></button>' +
+    '<p class="mut" style="font-size:.88em;margin:.5em 0 1em">Cara tercepat: pilih akun Google dengan email yang sama. Tidak perlu menunggu email.</p>' +
+    '<div class="or"><span>atau pakai link email</span></div>' +
+    '<p class="mut" style="font-size:.88em">Link dikirim dari <b>noreply@' + esc((window.TOKOKU_FIREBASE && window.TOKOKU_FIREBASE.authDomain) || 'firebaseapp.com') + '</b>. Cek folder <b>Spam</b> dan <b>Promosi</b>; bisa telat beberapa menit. Halaman ini lanjut sendiri setelah diklik.</p>' +
     '<div class="msg ' + (ok ? 'ok' : 'err') + '" id="authMsg">' + esc(msg || '') + '</div>' +
-    '<button class="btn pri lg" type="button" data-act="sudah-verif" id="authBtn">Saya sudah verifikasi</button>' +
-    '<div class="mbtn"><button class="btn" type="button" data-act="logout">Ganti akun</button><button class="btn" type="button" data-act="kirim-ulang">Kirim ulang email</button></div>' +
-    '<div class="or"><span>atau</span></div><button class="btn gbtn lg" type="button" data-act="login-google">' + GOOGLE_G + '<span>Masuk dengan Google</span></button>');
+    '<div class="mbtn"><button class="btn" type="button" data-act="kirim-ulang">Kirim ulang email</button><button class="btn" type="button" data-act="sudah-verif">Saya sudah klik link</button></div>' +
+    '<div class="auth-links"><button class="btn link" type="button" data-act="logout">Ganti akun</button></div>');
   verTimer = setInterval(function () {
     var cu = S.fb && S.fb.auth.currentUser;
     if (!cu) { clearInterval(verTimer); return; }
